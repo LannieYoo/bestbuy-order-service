@@ -9,6 +9,14 @@ module.exports = async function (fastify, opts) {
       request.log.error({ err }, 'Order queue delivery failed')
       return reply.code(503).send({ error: 'Order queue did not confirm delivery' })
     }
+    // The order is already in the queue. A problem with the analytics events
+    // is logged and does not fail the order.
+    try {
+      const sent = await fastify.sendOrderEvents(msg)
+      if (sent > 0) request.log.info({ sent }, 'Order events sent to Event Hubs')
+    } catch (err) {
+      request.log.error({ err }, 'Order events were not sent to Event Hubs')
+    }
     return reply.code(201).send()
   })
 
